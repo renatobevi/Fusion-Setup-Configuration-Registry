@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FSCR 26D: fluxo interativo de ativação</title>
+<style>
+  :root{--ink:#14213D;--paper:#F7F5F0;--soft:#4A5568;--accent:#E07A2F;--accentInk:#B4561A;--blue:#2B6F94;--line:#D9D4C7;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
+  header{background:var(--ink);color:var(--paper);padding:40px 6vw}
+  header h1{margin:0 0 8px;font-size:clamp(28px,4vw,48px)}
+  header p{margin:0;color:#BFD0DC}
+  header a{color:var(--accent)}
+  main{padding:32px 6vw 64px;max-width:1400px;margin:0 auto}
+  h2{font-size:28px;margin:48px 0 16px}
+  .eyebrow{font-size:14px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--accentInk)}
+  .phases{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+  .phase{flex:1 1 150px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .2s,transform .2s}
+  .phase:hover,.phase:focus-visible{transform:translateY(-2px);border-color:var(--blue);outline:none}
+  .phase[aria-selected="true"]{border-color:var(--accent);box-shadow:0 0 0 3px #E07A2F33}
+  .phase b{display:block;color:var(--accentInk);font-size:13px;letter-spacing:1px}
+  .phase span{font-weight:600}
+  .detail{margin-top:16px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:24px;min-height:220px}
+  .detail h3{margin:0 0 8px}
+  .detail ul{margin:8px 0 0;padding-left:20px}
+  .detail code,td code{background:#EFEBE1;padding:1px 6px;border-radius:4px;font-size:.92em}
+  .who{display:inline-block;background:var(--ink);color:var(--paper);border-radius:999px;padding:2px 12px;font-size:13px;margin-bottom:8px}
+  .shots{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .shots figure{margin:0;flex:1 1 280px}
+  .shots img{width:100%;border:1px solid var(--line);border-radius:8px;background:#E9E5DA}
+  .shots figcaption{font-size:13px;color:var(--soft)}
+  /* sequence */
+  .seq{position:relative;background:#fff;border:2px solid var(--line);border-radius:14px;padding:24px;overflow-x:auto}
+  .lanes{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:8px;min-width:780px}
+  .lane{text-align:center;font-weight:600;font-size:14px;padding:8px;border-radius:8px;background:#EFEBE1}
+  .msgs{position:relative;min-width:780px;margin-top:8px}
+  .msg{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:8px;opacity:.18;transition:opacity .35s}
+  .msg.on{opacity:1}
+  .msg .bar{position:relative;height:34px;display:flex;align-items:center;justify-content:center;font-size:13px;border-top:2px solid var(--blue);margin:14px 0 0}
+  .msg .bar.back{border-top-style:dashed}
+  .msg .bar::after{content:"";position:absolute;top:-7px;right:-2px;border:6px solid transparent;border-left-color:var(--blue)}
+  .msg .bar.back::after{right:auto;left:-2px;border-left-color:transparent;border-right-color:var(--blue)}
+  .msg .self{grid-column:span 1;font-size:13px;margin-top:10px;padding:6px;border:2px dotted var(--blue);border-radius:8px;text-align:center}
+  .controls{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}
+  button.btn{font:inherit;border:0;border-radius:8px;padding:8px 16px;background:var(--ink);color:var(--paper);cursor:pointer}
+  button.btn.alt{background:#EFEBE1;color:var(--ink)}
+  #stepText{color:var(--soft)}
+  table{border-collapse:collapse;width:100%;background:#fff;border-radius:14px;overflow:hidden}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--ink);color:var(--paper);font-weight:600}
+  footer{padding:24px 6vw;color:var(--soft);font-size:14px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow" style="color:var(--accent)">FSCR 26D · atualizado em 18/12/2026</p>
+  <h1>Ativação do FSCR: fluxo interativo</h1>
+  <p>Complementa o <a href="02-guia-ativacao-fscr.md">guia passo a passo</a> · <a href="01-novidades-26D-1218.md">novidades</a> · <a href="03-videos-e-referencias.md">vídeos</a> · <a href="README.md">índice</a></p>
+</header>
+<main>
+  <p class="eyebrow">1 · Roteiro</p>
+  <h2 style="margin-top:4px">Clique numa fase para ver o que fazer</h2>
+  <div class="phases" role="tablist" id="phases"></div>
+  <section class="detail" id="detail" role="tabpanel" aria-live="polite"></section>
+
+  <p class="eyebrow" style="margin-top:48px">2 · Login</p>
+  <h2 style="margin-top:4px">Enrollment e PKCE, mensagem por mensagem</h2>
+  <div class="seq">
+    <div class="lanes">
+      <div class="lane">Usuário</div><div class="lane">fusion_login.py</div><div class="lane">oauth-trust.json</div><div class="lane">OCI IAM (IdP)</div><div class="lane">Cache de token</div><div class="lane">Fusion REST</div>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="controls">
+      <button class="btn alt" id="prev" type="button">◀ Anterior</button>
+      <button class="btn" id="next" type="button">Próximo ▶</button>
+      <button class="btn alt" id="play" type="button">Reproduzir</button>
+      <span id="stepText"></span>
+    </div>
+  </div>
+
+  <p class="eyebrow" style="margin-top:48px">3 · Propriedades × serviço</p>
+  <h2 style="margin-top:4px">Qual escopo cada login usa</h2>
+  <table>
+    <tr><th>--service</th><th>Base URL</th><th>Escopo</th><th>Obrigatório no setup?</th></tr>
+    <tr><td><code>standard</code> (padrão)</td><td><code>restBaseUrl</code></td><td><code>scope</code></td><td>Sim</td></tr>
+    <tr><td><code>boss</code></td><td><code>restBaseUrl</code></td><td><code>boss_scope</code></td><td>Sim</td></tr>
+    <tr><td><code>fusion-common</code></td><td><code>restBaseUrl</code></td><td><code>fusion_common_scope</code></td><td>Sim</td></tr>
+    <tr><td>(agente de workflow IA)</td><td><code>restBaseUrl</code></td><td><code>ai_scope</code></td><td>Sim (não é um <code>--service</code>)</td></tr>
+    <tr><td><code>erp</code> <b style="color:var(--accentInk)">novo</b></td><td><code>restBaseUrl</code></td><td><code>erp_scope</code></td><td>Opcional</td></tr>
+    <tr><td><code>field-service</code></td><td><code>fs_restBaseUrl</code></td><td><code>fs_scope</code></td><td>Opcional</td></tr>
+    <tr><td><code>cdp</code></td><td><code>cdp_restBaseUrl</code></td><td><code>cdp_scope</code></td><td>Opcional</td></tr>
+  </table>
+</main>
+<footer>Fonte: <code>core/getting-started/onboarding</code> e <code>core/auth/fusion-oauth-authentication</code> (commit c2a9694d). As capturas de tela são do documento oficial <code>oauth-setup-fscr-26d.docx</code>; servem para navegação e não contêm valores para copiar.</footer>
+
+<script>
+const IMG = '../../core/getting-started/onboarding/assets/oauth-setup-26d/';
+const phases = [
+  {t:'Pod Fusion', who:'Administrador Fusion', items:[
+    'Release 26D com o CWB mínimo: <b>1218</b> para ERP SLA, FAH e Workflow; 1211 para SCM Transit Times e Copy Inv. Org; 1204 para Payroll; 1106 para as demais.',
+    'Perfil <code>ORA_HRC_DL_ENABLE_FSCR = Y</code> no nível Site (Manage Administrator Profile Values).',
+    'Duties de Run Book (<code>ORA_PER_RUN_BOOK_TEMPLATE_BUILDER_DUTY</code>, <code>…_EXPLORATION_DUTY</code>, <code>ORA_PER_MY_RUN_BOOKS_ACCESS_DUTY</code>).',
+    'Papel HCM Integration Specialist e os privilégios <code>CRM_SIMPLIFIEDACCOUNT_IMPORT_RWD</code> e <code>SETUP_FUNCTIONALSETUPMANAGER_IMPORT_RWD</code>.'], shots:[]},
+  {t:'Estação local', who:'Implementador', items:[
+    'Clone o fork e adicione o remote <code>upstream</code> (oracle).',
+    'Python 3.11 ou 3.12 num venv.',
+    'Agente de IA (Codex, Claude Code) aberto na raiz do repositório, na mesma máquina do navegador.',
+    '<code>git update-index --skip-worktree core/auth/fusionEnv.properties</code>'], shots:[]},
+  {t:'OCI IAM', who:'Administrador do Identity Domain', items:[
+    'Domínio do Fusion → Integrated applications → Add application → <b>Mobile Application</b>.',
+    'OAuth configuration → Edit: <b>Authorization code</b>, <b>Allow non-HTTPS URLs</b> e o callback <code>http://127.0.0.1:8765/oauth/callback</code>.',
+    'Escopos: <code>scope</code>, <code>ai_scope</code>, <code>boss_scope</code>, <code>fusion_common_scope</code>, mais os opcionais (incluindo <code>erp_scope</code>).',
+    'Actions → <b>Activate</b>. Copie o <b>Client ID</b>, não o Application ID.'],
+    shots:[['02-mobile-application.png','Mobile Application'],['06-authorization-code-callback.png','Authorization code e callback'],['07-resource-scopes.png','Escopos obrigatórios'],['08-activate-application.png','Activate']]},
+  {t:'Properties', who:'Implementador', items:[
+    'Preencha <code>environment</code>, <code>restBaseUrl</code> (origem HTTPS), <code>clientId</code> e <code>redirectUrl</code>.',
+    'Copie os escopos exatamente, inclusive a <code>/</code> final.',
+    'Não coloque <code>clientSecret</code>, tokens, <code>authorizeUrl</code>, <code>tokenUrl</code> nem <code>pkce</code>.'],
+    shots:[['15-fusion-environment-properties.png','Exemplo oficial do arquivo']]},
+  {t:'Confiança + login', who:'Agente + usuário', items:[
+    'Digite <code>fusion login</code> no agente.',
+    'Na primeira vez, informe juntos a URL do Fusion, o nome do ambiente e o Client ID.',
+    'Faça o login no navegador (com MFA) e espere a mensagem final do script confirmando o cache.',
+    'Veja a animação abaixo.'], shots:[]},
+  {t:'Validar', who:'Implementador', items:[
+    '<code>fusion login</code> OK, com o cache gravado.',
+    'Prompt: <i>"Start an Oracle Fusion implementation for &lt;objetivo&gt;"</i>. O router cria <code>project/&lt;id&gt;</code>.',
+    'Dúvidas de validação: <code>knowledge/validation-rules/README.md</code>.'], shots:[]}
+];
+const ph = document.getElementById('phases'), det = document.getElementById('detail');
+function show(i){
+  [...ph.children].forEach((b,j)=>b.setAttribute('aria-selected', j===i));
+  const p = phases[i];
+  det.innerHTML = `<span class="who">${p.who}</span><h3>Fase ${i} · ${p.t}</h3><ul>${p.items.map(x=>`<li>${x}</li>`).join('')}</ul>` +
+    (p.shots.length ? `<div class="shots">${p.shots.map(([f,c])=>`<figure><img loading="lazy" src="${IMG+f}" alt="${c}"><figcaption>${c}</figcaption></figure>`).join('')}</div>` : '');
+}
+phases.forEach((p,i)=>{const b=document.createElement('button');b.className='phase';b.type='button';b.setAttribute('role','tab');b.innerHTML=`<b>FASE ${i}</b><span>${p.t}</span>`;b.onclick=()=>show(i);ph.appendChild(b);});
+show(0);
+
+// sequence: [from,to,label] (0-based lanes) or [lane,null,label] for a self-step
+const seq = [
+  [0,1,'fusion login'],
+  [1,2,'Política existe?'],
+  [1,0,'Pede URL, nome e Client ID'],
+  [1,null,'Descobre o issuer (≤ 8 redirects)'],
+  [1,2,'Grava a política (0600)'],
+  [1,null,'state + verifier + S256; listener :8765'],
+  [1,3,'Abre o navegador com challenge'],
+  [0,3,'Login + MFA'],
+  [3,1,'code + state (callback)'],
+  [1,3,'Troca code + verifier'],
+  [3,1,'access_token'],
+  [1,4,'Salva no cache (fora do repo)'],
+  [4,5,'Skill roteada: Bearer token'],
+];
+const box = document.getElementById('msgs');
+seq.forEach(([a,b,l])=>{
+  const row=document.createElement('div');row.className='msg';
+  if(b===null){row.innerHTML=`<div style="grid-column:${a+1}" class="self">${l}</div>`;}
+  else{const s=Math.min(a,b),e=Math.max(a,b);row.innerHTML=`<div class="bar ${b<a?'back':''}" style="grid-column:${s+1} / ${e+2}">${l}</div>`;}
+  box.appendChild(row);
+});
+let cur=-1, timer=null;
+const txt=document.getElementById('stepText');
+function render(){[...box.children].forEach((r,i)=>r.classList.toggle('on',i<=cur));txt.textContent=cur<0?'Clique em Próximo ou Reproduzir':`Passo ${cur+1} de ${seq.length}`;}
+document.getElementById('next').onclick=()=>{cur=Math.min(cur+1,seq.length-1);render();};
+document.getElementById('prev').onclick=()=>{cur=Math.max(cur-1,-1);render();};
+document.getElementById('play').onclick=()=>{clearInterval(timer);cur=-1;render();timer=setInterval(()=>{if(cur>=seq.length-1){clearInterval(timer);return;}cur++;render();},900);};
+render();
+</script>
+</body>
+</html>
