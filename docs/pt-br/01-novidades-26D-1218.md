@@ -59,6 +59,6 @@
 |---|---|
 | `upstream` (oracle) adicionado e buscado | ✅ `upstream/main = c2a9694d` |
 | `main` local e branch de trabalho (`claude/amazing-faraday-ermv79`) | ✅ fast-forward para `c2a9694d` |
-| Push para `origin` (seu fork no GitHub) | ⛔ **Bloqueado nesta sessão (403, sem acesso do app GitHub).** Use **Sync fork** no GitHub ou `git push origin main` localmente |
+| Push para `origin` (seu fork no GitHub) | ✅ `origin/main = c2a9694d` (sincronizado com a Oracle) e branch de documentação enviado (resolvido depois de vincular o app Claude do GitHub) |
 | Branch `upstream/26D` | Igual ao conteúdo de `109435cf`; nenhuma pendência |
 | Branch dependabot upstream | `cryptography-50.0.0` em `learning-resources` (ainda não mesclado pela Oracle) |
